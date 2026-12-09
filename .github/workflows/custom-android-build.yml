@@ -1,0 +1,61 @@
+name: Build Custom Brave Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_arch:
+        description: 'Architettura Android (arm64, arm, x64, x86)'
+        required: true
+        default: 'arm64'
+        type: choice
+        options:
+          - arm64
+          - arm
+          - x64
+          - x86
+      build_config:
+        description: 'Configurazione build (Release, Debug, Static)'
+        required: true
+        default: 'Release'
+        type: choice
+        options:
+          - Release
+          - Debug
+          - Static
+      runner_label:
+        description: 'Runner Linux (>=120GB disco, >=16GB RAM; es. self-hosted o runner large)'
+        required: true
+        default: 'self-hosted'
+        type: string
+
+jobs:
+  build-android:
+    runs-on: ${{ inputs.runner_label }}
+    steps:
+      - name: Prepara directory src/brave
+        uses: actions/checkout@v4
+        with:
+          path: src/brave
+          fetch-depth: 1
+
+      - name: Setup Node 26 e pnpm 11
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26.x'
+
+      - name: Installa pnpm 11
+        run: npm install -g pnpm@11.29.0
+
+      - name: Compila APK Android
+        working-directory: src/brave
+        env:
+          TARGET_ARCH: ${{ inputs.target_arch }}
+          BUILD_CONFIG: ${{ inputs.build_config }}
+        run: bash ./script/build-android-linux.sh
+
+      - name: Carica artifact APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: brave-android-${{ inputs.target_arch }}-${{ inputs.build_config }}
+          path: src/out/**/apks/*.apk
+          if-no-files-found: error
