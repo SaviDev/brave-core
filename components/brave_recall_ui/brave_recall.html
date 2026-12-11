@@ -1,0 +1,136 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Brave Recall</title>
+</head>
+<body>
+  <div id="app" class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">R</div>
+        <div>
+          <h1 data-i18n="appTitle">Recall</h1>
+          <p class="subtitle" id="stats-line" data-i18n="loading">Caricamento...</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="pause-btn" class="pill-btn" type="button" aria-pressed="false"></button>
+        <button id="settings-toggle" class="icon-btn" type="button" data-i18n-title="settingsTitle" aria-expanded="false">⚙</button>
+      </div>
+    </header>
+
+    <div id="paused-banner" class="banner warn" hidden>
+      <span data-i18n="pausedBanner">Salvataggio in pausa: le nuove pagine visitate non vengono ricordate.</span>
+      <button id="resume-btn" class="link-btn" type="button" data-i18n="resume">Riprendi</button>
+    </div>
+
+    <div id="model-banner" class="banner info" hidden>
+      <div>
+        <strong data-i18n="modelMissingBannerTitle">Ricerca testuale attiva</strong>
+        <p data-i18n="modelMissingBannerDesc">Scarica il modello AI locale (~329 MB) dalle impostazioni per cercare per concetto e significato.</p>
+      </div>
+      <button id="open-model-settings" class="primary-btn small" type="button" data-i18n="configure">Configura</button>
+    </div>
+
+    <div id="indexing-banner" class="banner progress-banner" hidden>
+      <div class="progress-row">
+        <span id="indexing-label"></span>
+        <span id="indexing-pct"></span>
+      </div>
+      <progress id="indexing-progress" max="1" value="0"></progress>
+    </div>
+
+    <section class="search-section">
+      <div class="search-box">
+        <input id="query" type="search" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="chips" role="tablist">
+        <button class="chip selected" data-period="all" type="button" data-i18n="periodAll">Tutto</button>
+        <button class="chip" data-period="today" type="button" data-i18n="periodToday">Oggi</button>
+        <button class="chip" data-period="week" type="button" data-i18n="periodWeek">7 giorni</button>
+        <button class="chip" data-period="month" type="button" data-i18n="periodMonth">30 giorni</button>
+      </div>
+    </section>
+
+    <section id="settings-panel" class="settings-panel" hidden>
+      <div class="panel-header">
+        <h2 data-i18n="settingsHeading">Impostazioni &amp; Modello AI</h2>
+        <button id="settings-close" class="link-btn" type="button" data-i18n="close">Chiudi</button>
+      </div>
+
+      <div class="card">
+        <div class="card-row">
+          <div>
+            <div class="card-title" data-i18n="modelCardTitle">Modello semantico locale (EmbeddingGemma 300M)</div>
+            <div id="model-status" class="muted"></div>
+          </div>
+          <span id="model-pill" class="status-pill"></span>
+        </div>
+        <div id="download-box" class="download-box" hidden>
+          <progress id="download-progress" max="1" value="0"></progress>
+          <div id="download-detail" class="muted"></div>
+        </div>
+        <div class="btn-row">
+          <button id="model-download-btn" class="primary-btn" type="button" data-i18n="downloadModel">Scarica modello (~329 MB)</button>
+          <button id="model-cancel-btn" class="secondary-btn" type="button" hidden data-i18n="cancel">Annulla</button>
+          <button id="model-delete-btn" class="danger-btn" type="button" hidden data-i18n="deleteModel">Elimina modello</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <label class="toggle-row">
+          <span>
+            <strong data-i18n="settingSaving">Ricorda pagine visitate</strong>
+            <small data-i18n="settingSavingDesc">Salva il testo visibile delle schede non incognito. Tutto resta sul dispositivo.</small>
+          </span>
+          <input id="opt-saving" type="checkbox">
+        </label>
+        <label class="toggle-row">
+          <span>
+            <strong data-i18n="settingAiOverview">Salva AI Overview / AI Mode di Google</strong>
+            <small data-i18n="settingAiOverviewDesc">Estrae solo la risposta AI nelle ricerche Google, senza salvare l'elenco dei link.</small>
+          </span>
+          <input id="opt-ai-overview" type="checkbox">
+        </label>
+        <label class="select-row">
+          <strong data-i18n="settingRetention">Conservazione cronologia Recall</strong>
+          <select id="opt-retention">
+            <option value="0" data-i18n="retForever">Conserva tutto</option>
+            <option value="6" data-i18n="ret6Months">6 mesi</option>
+            <option value="12" data-i18n="ret12Months">12 mesi</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="card-title" data-i18n="excludedTitle">Siti esclusi</div>
+        <form id="excluded-form" class="excluded-form">
+          <input id="excluded-input" type="text" placeholder="esempio.com" autocomplete="off">
+          <button class="secondary-btn" type="submit" data-i18n="excludeBtn">Escludi</button>
+        </form>
+        <div id="excluded-error" class="error-text" hidden></div>
+        <div id="excluded-empty" class="muted" data-i18n="excludedEmpty">Nessun sito escluso manualmente.</div>
+        <ul id="excluded-list" class="excluded-list"></ul>
+      </div>
+
+      <div class="card">
+        <div class="card-title" data-i18n="maintenanceTitle">Indice e dati</div>
+        <div id="detail-stats" class="muted"></div>
+        <div class="btn-row">
+          <button id="index-now-btn" class="secondary-btn" type="button" data-i18n="indexNow">Indicizza ora</button>
+          <button id="clear-all-btn" class="danger-btn" type="button" data-i18n="clearAll">Cancella tutto</button>
+        </div>
+      </div>
+    </section>
+
+    <main class="results-section">
+      <div id="list-title" class="list-title"></div>
+      <div id="empty" class="empty" hidden></div>
+      <ul id="results" class="results"></ul>
+    </main>
+  </div>
+  <script type="module" src="/brave_recall.bundle.js"></script>
+</body>
+</html>

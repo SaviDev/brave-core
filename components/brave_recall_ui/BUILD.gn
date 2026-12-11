@@ -1,0 +1,29 @@
+# Copyright (c) 2026 The Brave Authors. All rights reserved.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this file,
+# You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import("//brave/components/common/typescript.gni")
+
+transpile_web_ui("brave_recall_ui") {
+  entry_points = [
+    [
+      "brave_recall",
+      rebase_path("brave_recall.ts"),
+    ],
+    [
+      "recall_worker",
+      rebase_path("recall_worker.ts"),
+    ],
+  ]
+
+  webpack_aliases = [ "browser" ]
+  resource_name = "brave_recall"
+  imports_from = [ "//brave/components/brave_recall_ui/" ]
+}
+
+pack_web_resources("generated_resources") {
+  resource_name = "brave_recall"
+  output_dir = "$root_gen_dir/brave/components/brave_recall/resources"
+  deps = [ ":brave_recall_ui" ]
+}

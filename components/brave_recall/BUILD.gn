@@ -1,0 +1,64 @@
+# Copyright (c) 2026 The Brave Authors. All rights reserved.
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this file,
+# You can obtain one at https://mozilla.org/MPL/2.0/.
+
+source_set("common") {
+  sources = [
+    "recall_pref_names.h",
+    "recall_text_utils.cc",
+    "recall_text_utils.h",
+    "recall_types.h",
+  ]
+
+  public_deps = [
+    "//base",
+    "//url",
+  ]
+
+  deps = [
+    "//base:i18n",
+    "//net",
+  ]
+}
+
+source_set("browser") {
+  sources = [
+    "recall_database.cc",
+    "recall_database.h",
+    "recall_model_manager.cc",
+    "recall_model_manager.h",
+    "recall_service.cc",
+    "recall_service.h",
+  ]
+
+  public_deps = [
+    ":common",
+    "//base",
+    "//components/keyed_service/core",
+    "//components/prefs",
+    "//services/network/public/cpp",
+    "//sql",
+  ]
+
+  deps = [
+    "//base:i18n",
+    "//components/pref_registry",
+    "//net",
+    "//services/network/public/mojom",
+    "//url",
+  ]
+}
+
+source_set("unit_tests") {
+  testonly = true
+
+  sources = [ "recall_text_utils_unittest.cc" ]
+
+  deps = [
+    ":common",
+    "//base/test:test_support",
+    "//testing/gtest",
+    "//url",
+  ]
+}

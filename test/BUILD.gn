@@ -212,6 +212,7 @@ test("brave_unit_tests") {
     "//brave/components/brave_domains:unit_tests",
     "//brave/components/brave_origin/buildflags",
     "//brave/components/brave_perf_predictor/browser",
+    "//brave/components/brave_recall:unit_tests",
     "//brave/components/brave_referrals/browser:unit_tests",
     "//brave/components/brave_rewards/core",
     "//brave/components/brave_rewards/core:features",

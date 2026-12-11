@@ -11,6 +11,7 @@
 #include "brave/browser/ai_chat/tab_data_web_contents_observer.h"
 #include "brave/browser/ai_chat/web_mcp_injection/web_mcp_injector.h"
 #include "brave/browser/android/youtube_script_injector/youtube_script_injector_tab_helper.h"
+#include "brave/browser/brave_recall/recall_tab_helper.h"
 #include "brave/browser/brave_tab_helpers.h"
 #include "brave/browser/image_metadata_stripper/file_upload_controller.h"
 #include "brave/browser/misc_metrics/captcha_metrics.h"
@@ -161,6 +162,7 @@ BraveTabFeatures::BraveTabFeatures(content::WebContents* web_contents,
   perf_predictor_tab_helper_ =
       std::make_unique<brave_perf_predictor::PerfPredictorTabHelper>(
           tab_interface);
+  recall_tab_helper_ = brave_recall::RecallTabHelper::MaybeCreate(tab_interface);
 
 #if BUILDFLAG(ENABLE_PLAYLIST)
   playlist_tab_helper_ = MaybeCreatePlaylistTabHelper(tab_interface);

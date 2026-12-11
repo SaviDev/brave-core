@@ -126,6 +126,7 @@ public class CustomizeBraveMenu {
         MENU_ICON_MAP.put(R.id.move_to_other_window_menu_id, R.drawable.ic_open_in_browser);
         MENU_ICON_MAP.put(R.id.manage_all_windows_menu_id, R.drawable.ic_select_window);
         MENU_ICON_MAP.put(R.id.open_history_menu_id, R.drawable.ic_history);
+        MENU_ICON_MAP.put(R.id.brave_recall_id, R.drawable.ic_idea);
         MENU_ICON_MAP.put(R.id.downloads_menu_id, R.drawable.ic_download);
         MENU_ICON_MAP.put(R.id.all_bookmarks_menu_id, R.drawable.ic_product_bookmarks);
         MENU_ICON_MAP.put(R.id.recent_tabs_menu_id, R.drawable.ic_browser_mobile_tabs);

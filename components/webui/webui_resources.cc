@@ -42,6 +42,7 @@ base::span<const webui::ResourcePath> GetWebUIResources(
           {"welcome", {{"favicon.ico", IDR_BRAVE_WELCOME_PAGE_FAVICON}}},
 #endif
           {"adblock", {}},
+          {"recall", {}},
       }};
 
   if (auto it = kResources->find(webui_name); it != kResources->end()) {

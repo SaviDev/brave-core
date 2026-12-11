@@ -1,0 +1,12 @@
+include_rules = [
+  "+components/keyed_service",
+  "+components/pref_registry",
+  "+components/prefs",
+  "+content/public/browser",
+  "+net/base",
+  "+net/traffic_annotation",
+  "+services/network/public",
+  "+sql",
+  "+ui/base",
+  "+url",
+]

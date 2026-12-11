@@ -10,6 +10,7 @@
 #include "brave/browser/brave_account/brave_account_service_factory.h"
 #include "brave/browser/brave_adaptive_captcha/brave_adaptive_captcha_service_factory.h"
 #include "brave/browser/brave_origin/brave_origin_service_factory.h"
+#include "brave/browser/brave_recall/recall_service_factory.h"
 #include "brave/browser/brave_search/backup_results_service_factory.h"
 #include "brave/browser/brave_shields/ad_block_pref_service_factory.h"
 #include "brave/browser/brave_shields/brave_shields_settings_service_factory.h"
@@ -153,6 +154,7 @@ void EnsureBrowserContextKeyedServiceFactoriesBuilt() {
   brave_ads::AdsServiceFactory::GetInstance();
 #endif  // BUILDFLAG(ENABLE_BRAVE_ADS)
   brave_origin::BraveOriginServiceFactory::GetInstance();
+  brave_recall::RecallServiceFactory::GetInstance();
   brave_perf_predictor::NamedThirdPartyRegistryFactory::GetInstance();
 #if BUILDFLAG(ENABLE_BRAVE_REWARDS)
   brave_rewards::RewardsServiceFactory::GetInstance();

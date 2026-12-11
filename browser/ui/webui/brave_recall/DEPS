@@ -1,0 +1,13 @@
+include_rules = [
+  "+brave/browser/brave_recall",
+  "+brave/components/brave_recall",
+  "+brave/components/constants",
+  "+chrome/browser/profiles",
+  "+chrome/browser/ui",
+  "+components/grit/brave_components_resources.h",
+  "+content/public/browser",
+  "+content/public/common",
+  "+services/network/public/mojom",
+  "+ui/base",
+  "+url",
+]

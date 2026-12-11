@@ -22,6 +22,11 @@
       <include name="IDR_BRAVE_ADBLOCK_HTML" file="../brave_adblock_ui/brave_adblock.html" type="BINDATA" />
       <include name="IDR_BRAVE_ADBLOCK_INTERNALS_HTML" file="../brave_adblock_ui/adblock_internals/brave_adblock_internals.html" type="BINDATA" />
 
+      <!-- WebUI Brave Recall -->
+      <if expr="not is_ios">
+        <include name="IDR_BRAVE_RECALL_HTML" file="../brave_recall_ui/brave_recall.html" type="BINDATA" />
+      </if>
+
       <!-- WebUI webcompat reporter resources -->
       <!-- TODO: move to webcompat_reporter_ui component -->
       <if expr="not is_android">

@@ -715,6 +715,9 @@ public class BraveTabbedAppMenuPropertiesDelegate extends TabbedAppMenuPropertie
                                 0,
                                 isMenuIconAtStart())));
 
+        // Recall
+        modelList.add(buildBraveRecallItem());
+
         // Downloads
         modelList.add(
                 new MVCListAdapter.ListItem(
@@ -1071,6 +1074,12 @@ public class BraveTabbedAppMenuPropertiesDelegate extends TabbedAppMenuPropertie
         }
         putShareIconIntoIconRow(modelList);
 
+        // Recall
+        addMenuItemAfter(
+                modelList,
+                buildBraveRecallItem(),
+                Arrays.asList(R.id.open_history_menu_id));
+
         // Shred
         if (ChromeFeatureList.isEnabled(BraveFeatureList.BRAVE_SHRED)) {
             Tab tab = mActivityTabProvider.get();
@@ -1326,6 +1335,18 @@ public class BraveTabbedAppMenuPropertiesDelegate extends TabbedAppMenuPropertie
                         R.id.brave_leo_id,
                         R.string.menu_brave_leo,
                         shouldShowIconBeforeItem() ? R.drawable.ic_product_brave_leo : 0,
+                        isMenuIconAtStart()));
+    }
+
+    private MVCListAdapter.ListItem buildBraveRecallItem() {
+        return new MVCListAdapter.ListItem(
+                AppMenuHandler.AppMenuItemType.STANDARD,
+                AppMenuItemUtils.buildModelForStandardMenuItem(
+                        mContext,
+                        mAppMenuItemTheme,
+                        R.id.brave_recall_id,
+                        R.string.menu_brave_recall,
+                        shouldShowIconBeforeItem() ? R.drawable.ic_idea : 0,
                         isMenuIconAtStart()));
     }
 

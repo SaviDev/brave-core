@@ -34,6 +34,10 @@ namespace brave_perf_predictor {
 class PerfPredictorTabHelper;
 }  // namespace brave_perf_predictor
 
+namespace brave_recall {
+class RecallTabHelper;
+}  // namespace brave_recall
+
 namespace content {
 class WebContents;
 }  // namespace content
@@ -237,6 +241,7 @@ class BraveTabFeatures : public TabFeatures {
   // Estimates the bandwidth that Shields saves.
   std::unique_ptr<brave_perf_predictor::PerfPredictorTabHelper>
       perf_predictor_tab_helper_;
+  std::unique_ptr<brave_recall::RecallTabHelper> recall_tab_helper_;
 #if BUILDFLAG(ENABLE_PLAYLIST)
   // Finds and saves the page's media. Null when Playlist is unavailable.
   // Declared before the page action controller that observes it.

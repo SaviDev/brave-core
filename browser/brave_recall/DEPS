@@ -1,0 +1,11 @@
+include_rules = [
+  "+brave/components/brave_recall",
+  "+chrome/browser/profiles",
+  "+chrome/browser/ui/tabs",
+  "+chrome/common",
+  "+components/keyed_service",
+  "+components/tabs",
+  "+content/public/browser",
+  "+services/network/public",
+  "+url",
+]

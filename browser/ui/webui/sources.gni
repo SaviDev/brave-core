@@ -17,6 +17,7 @@ import("//brave/components/traffic_control/buildflags/buildflags.gni")
 brave_browser_ui_webui_configs_deps = [
   "//base",
   "//brave/browser/ui",
+  "//brave/browser/ui/webui/brave_recall",
   "//brave/components/brave_account:features",
   "//brave/components/brave_education:buildflags",
   "//brave/components/brave_news/common/buildflags",

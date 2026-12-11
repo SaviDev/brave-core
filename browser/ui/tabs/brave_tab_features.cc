@@ -11,6 +11,7 @@
 #include "base/check_deref.h"
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
+#include "brave/browser/brave_recall/recall_tab_helper.h"
 #include "brave/browser/brave_shields/brave_shields_tab_helper.h"
 #include "brave/browser/brave_tab_helpers.h"
 #include "brave/browser/image_metadata_stripper/file_upload_controller.h"
@@ -196,6 +197,8 @@ void BraveTabFeatures::Init(TabInterface& tab, Profile* profile) {
   auto* side_panel_registry = SidePanelRegistry::From(&tab);
   CHECK(side_panel_registry);
   brave::RegisterContextualSidePanel(side_panel_registry, tab.GetContents());
+
+  recall_tab_helper_ = brave_recall::RecallTabHelper::MaybeCreate(tab);
 
   // `thumbnail_tab_helper_` is not instantiated because we disable
   // `kTabHoverCardImages`, however we do want `thumbnail_tab_helper_` to be

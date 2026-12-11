@@ -300,6 +300,7 @@ public abstract class BraveActivity extends ChromeActivity
     public static final String REWARDS_AC_SETTINGS_URL = "brave://rewards/contribute";
     public static final String BRAVE_REWARDS_RESET_PAGE = "brave://rewards/#reset";
     public static final String BRAVE_AI_CHAT_URL = "chrome-untrusted://chat/tab";
+    public static final String BRAVE_RECALL_URL = "brave://recall/";
     public static final String REWARDS_LEARN_MORE_URL =
             "https://brave.com/faq-rewards/#unclaimed-funds";
     public static final String BRAVE_TERMS_PAGE =
@@ -579,6 +580,8 @@ public abstract class BraveActivity extends ChromeActivity
             BraveVpnUtils.openVpnServerSelectionActivity(BraveActivity.this);
         } else if (id == R.id.brave_leo_id) {
             openBraveLeo();
+        } else if (id == R.id.brave_recall_id) {
+            openNewOrSelectExistingTab(BRAVE_RECALL_URL);
         } else if (id == CustomizeBraveMenu.BRAVE_CUSTOMIZE_ITEM_ID) {
             final AppMenuPropertiesDelegate delegate = createAppMenuPropertiesDelegate();
             assert delegate instanceof BraveTabbedAppMenuPropertiesDelegate;
