@@ -32,6 +32,7 @@ class LocalDataFilesService;
 }  // namespace brave_component_updater
 
 namespace brave_shields {
+class AdBlockPublicListSource;
 class AdBlockService;
 }  // namespace brave_shields
 
@@ -187,6 +188,11 @@ class BraveBrowserProcessImpl : public BraveBrowserProcess,
       local_data_files_service_;
   std::unique_ptr<brave_component_updater::BraveComponent::Delegate>
       brave_component_updater_delegate_;
+#if BUILDFLAG(IS_ANDROID)
+  // Used by ad_block_service_.
+  std::unique_ptr<brave_shields::AdBlockPublicListSource>
+      ad_block_public_list_source_;
+#endif
   std::unique_ptr<brave_shields::AdBlockService> ad_block_service_;
   std::unique_ptr<https_upgrade_exceptions::HttpsUpgradeExceptionsService>
       https_upgrade_exceptions_service_;

@@ -12,6 +12,7 @@
 #include "base/containers/span.h"
 #include "base/functional/bind.h"
 #include "brave/components/brave_component_updater/browser/brave_on_demand_updater.h"
+#include "brave/components/brave_shields/core/browser/ad_block_public_list_source.h"
 #include "brave/components/brave_shields/core/common/brave_shield_constants.h"
 #include "components/component_updater/component_installer.h"
 #include "components/component_updater/component_updater_service.h"
@@ -147,6 +148,10 @@ void RegisterAdBlockDefaultResourceComponent(
 
   const std::string component_id = crx_file::id_util::GenerateIdFromHash(
       kAdBlockResourceComponentPublicKeySHA256);
+  if (auto* public_lists = AdBlockPublicListSource::Get()) {
+    public_lists->Register(component_id, callback);
+    return;
+  }
   auto installer = base::MakeRefCounted<component_updater::ComponentInstaller>(
       std::make_unique<AdBlockComponentInstallerPolicy>(
           kAdBlockResourceComponentPublicKeySHA256,
@@ -165,6 +170,10 @@ void RegisterAdBlockFilterListCatalogComponent(
 
   const std::string component_id = crx_file::id_util::GenerateIdFromHash(
       kAdBlockFilterListCatalogComponentPublicKeySHA256);
+  if (auto* public_lists = AdBlockPublicListSource::Get()) {
+    public_lists->Register(component_id, callback);
+    return;
+  }
   auto installer = base::MakeRefCounted<component_updater::ComponentInstaller>(
       std::make_unique<AdBlockComponentInstallerPolicy>(
           kAdBlockFilterListCatalogComponentPublicKeySHA256,
@@ -186,6 +195,10 @@ void RegisterAdBlockFiltersComponent(
 
   const std::string component_id =
       crx_file::id_util::GenerateIdFromHash(component_public_key_sha256);
+  if (auto* public_lists = AdBlockPublicListSource::Get()) {
+    public_lists->Register(component_id, callback);
+    return;
+  }
   auto installer = base::MakeRefCounted<component_updater::ComponentInstaller>(
       std::make_unique<AdBlockComponentInstallerPolicy>(
           component_public_key_sha256, component_name, callback));

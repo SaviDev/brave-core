@@ -7,6 +7,7 @@
 
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include "base/check.h"
@@ -97,7 +98,11 @@
 #endif
 
 #if BUILDFLAG(IS_ANDROID)
+#include "brave/components/brave_shields/core/browser/ad_block_public_list_source.h"
+#include "brave/components/constants/brave_services_key.h"
 #include "chrome/browser/flags/android/chrome_feature_list.h"
+#include "components/grit/brave_components_resources.h"
+#include "ui/base/resource/resource_bundle.h"
 #else
 #include "brave/browser/search_engines/search_engine_provider_util.h"
 #include "brave/browser/ui/brave_browser_command_controller.h"
@@ -375,6 +380,26 @@ brave_shields::AdBlockService* BraveBrowserProcessImpl::ad_block_service() {
         base::ThreadPool::CreateSequencedTaskRunner(
             {base::MayBlock(), base::TaskPriority::USER_BLOCKING,
              base::TaskShutdownBehavior::SKIP_ON_SHUTDOWN}));
+#if BUILDFLAG(IS_ANDROID)
+    // The component server refuses builds without a key.
+    if (std::string_view(BUILDFLAG(BRAVE_SERVICES_KEY)).empty()) {
+      ad_block_public_list_source_ =
+          std::make_unique<brave_shields::AdBlockPublicListSource>(
+              profile_manager()->user_data_dir().AppendASCII(
+                  "AdBlockPublicLists"),
+              base::BindRepeating(
+                  []() -> scoped_refptr<network::SharedURLLoaderFactory> {
+                    auto* manager =
+                        g_browser_process->system_network_context_manager();
+                    return manager ? manager->GetSharedURLLoaderFactory()
+                                   : nullptr;
+                  }),
+              base::BindRepeating([] {
+                return ui::ResourceBundle::GetSharedInstance()
+                    .LoadDataResourceString(IDR_BRAVE_ADBLOCK_UBLOCK_RESOURCES);
+              }));
+    }
+#endif
     ad_block_service_ = std::make_unique<brave_shields::AdBlockService>(
         local_state(), GetApplicationLocale(), component_updater(), task_runner,
         AdBlockSubscriptionDownloadManagerGetter(),

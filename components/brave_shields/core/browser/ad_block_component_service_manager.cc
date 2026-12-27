@@ -28,6 +28,7 @@
 #include "brave/components/brave_shields/core/browser/ad_block_filters_provider.h"
 #include "brave/components/brave_shields/core/browser/ad_block_filters_provider_manager.h"
 #include "brave/components/brave_shields/core/browser/ad_block_list_p3a.h"
+#include "brave/components/brave_shields/core/browser/ad_block_public_list_source.h"
 #include "brave/components/brave_shields/core/browser/brave_shields_locale_utils.h"
 #include "brave/components/brave_shields/core/browser/filter_list_catalog_entry.h"
 #include "brave/components/brave_shields/core/common/adblock/rs/src/lib.rs.h"
@@ -440,6 +441,11 @@ void AdBlockComponentServiceManager::UpdateFilterLists(
     base::OnceCallback<void(bool)> callback) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
+  if (auto* public_lists = AdBlockPublicListSource::Get()) {
+    public_lists->UpdateAll(std::move(callback));
+    return;
+  }
+
   // If there are currently no components to update, then run the callback with
   // a success value in a future turn.
   if (component_filters_providers_.empty()) {
@@ -519,6 +525,11 @@ void AdBlockComponentServiceManager::OnFilterListCatalogLoaded(
     const std::string& catalog_json) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   SetFilterListCatalog(FilterListCatalogFromJSON(catalog_json));
+
+  if (AdBlockPublicListSource::Get()) {
+    // Has a timer of its own.
+    return;
+  }
 
   update_check_timer_.Start(
       FROM_HERE,

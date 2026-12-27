@@ -10,7 +10,8 @@ include_rules = [
   "+components/value_store",
   "+components/sync_preferences",
   "+crypto",
-  "+services/network/public/cpp/features.h",
+  "+net/traffic_annotation",
+  "+services/network/public",
 ]
 
 specific_include_rules = {

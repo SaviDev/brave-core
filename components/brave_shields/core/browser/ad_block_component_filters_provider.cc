@@ -16,6 +16,7 @@
 #include "brave/components/brave_shields/core/browser/ad_block_component_installer.h"
 #include "brave/components/brave_shields/core/browser/ad_block_filters_provider.h"
 #include "brave/components/brave_shields/core/browser/ad_block_filters_provider_manager.h"
+#include "brave/components/brave_shields/core/browser/ad_block_public_list_source.h"
 #include "brave/components/brave_shields/core/browser/filter_list_catalog_entry.h"
 #include "components/component_updater/component_updater_service.h"
 #include "components/crx_file/id_util.h"
@@ -95,6 +96,10 @@ AdBlockComponentFiltersProvider::AdBlockComponentFiltersProvider(
 AdBlockComponentFiltersProvider::~AdBlockComponentFiltersProvider() {}
 
 void AdBlockComponentFiltersProvider::UnregisterComponent() {
+  if (auto* public_lists = AdBlockPublicListSource::Get()) {
+    public_lists->Unregister(component_id_);
+    return;
+  }
   // Can be nullptr in unit tests
   if (component_updater_service_) {
     component_updater_service_->UnregisterComponent(component_id_);
