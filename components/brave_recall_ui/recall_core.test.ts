@@ -6,7 +6,14 @@
 import { describe, expect, it } from '@jest/globals'
 
 import { chunkPage, isDense } from './chunker'
-import { BYTES, DIMENSIONS, dotEncoded, encodeVector, prepareVector } from './codec'
+import {
+  BYTES,
+  DIMENSIONS,
+  dotEncoded,
+  encodeVector,
+  prepareVector,
+} from './codec'
+import { urlAtPassage } from './jump'
 import { GemmaTokenizer } from './tokenizer'
 
 describe('Brave Recall core', () => {
@@ -99,5 +106,46 @@ describe('Brave Recall core', () => {
     expect(tokenizer.encode('😀', 16)).toEqual([2, 20, 21, 22, 23, 1])
     // Respects maxTokens budget keeping <bos> and <eos>.
     expect(tokenizer.encode(' ciao ciao', 3)).toEqual([2, 18, 1])
+  })
+
+  it('opens a page at the sentence closest to the query', () => {
+    const passage =
+      'La nave affondò nel primo secolo. Il congegno prevedeva le eclissi. Fu ritrovato nel 1901 dai pescatori.'
+    expect(urlAtPassage('https://a.it/x', passage, 'prevedere eclissi')).toBe(
+      'https://a.it/x#:~:text=Il%20congegno%20prevedeva%20le%20eclissi.&text=Il%20congegno-,prevedeva,-le%20eclissi.',
+    )
+    expect(urlAtPassage('https://a.it/x', null, 'eclissi')).toBe(
+      'https://a.it/x',
+    )
+  })
+
+  it('uses a range for long sentences and escapes directive syntax', () => {
+    const passage =
+      'Titolo uno due, tre-quattro cinque & sei sette otto nove dieci undici dodici tredici.'
+    expect(urlAtPassage('https://a.it/x#s', passage, 'nulla')).toBe(
+      'https://a.it/x#s:~:text=Titolo%20uno%20due%2C%20tre%2Dquattro%20cinque,nove%20dieci%20undici%20dodici%20tredici.&text=sei%20sette%20otto%20nove%20dieci%20undici%20dodici%20tredici.',
+    )
+  })
+
+  it('drops the cut words at the ends of an excerpt', () => {
+    expect(
+      urlAtPassage(
+        'https://a.it/x',
+        'zione serve per le eclissi solari e lun',
+        'eclissi',
+        true,
+      ),
+    ).toBe(
+      'https://a.it/x#:~:text=serve%20per%20le%20eclissi%20solari%20e&text=per%20le-,eclissi,-solari%20e',
+    )
+  })
+
+  it('marks the query words even when a caption joins the sentence', () => {
+    const url = urlAtPassage(
+      'https://a.it/x',
+      'Foto del congegno Era un planetario mosso da ruote dentate, che serviva per calcolare il sorgere del sole.',
+      'ruote dentate',
+    )
+    expect(url).toContain('&text=mosso%20da-,ruote%20dentate%2C,-che%20serviva')
   })
 })

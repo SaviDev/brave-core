@@ -11,6 +11,7 @@ import {
   bytesToBase64,
   dotEncoded,
 } from './codec'
+import { urlAtPassage } from './jump'
 import { installTrustedTypesPolicy } from './ort_env'
 
 installTrustedTypesPolicy()
@@ -522,7 +523,10 @@ function renderExcluded(sites: string[]) {
     btn.type = 'button'
     btn.textContent = t('reEnable')
     btn.onclick = async () => {
-      await callNative('brave_recall.setSiteExcluded', { site, excluded: false })
+      await callNative('brave_recall.setSiteExcluded', {
+        site,
+        excluded: false,
+      })
       await refreshState()
     }
     li.append(span, btn)
@@ -530,7 +534,13 @@ function renderExcluded(sites: string[]) {
   }
 }
 
-function renderHits(hits: SearchHit[], title: string, emptyText: string) {
+function renderHits(
+  hits: SearchHit[],
+  title: string,
+  emptyText: string,
+  query = '',
+  isExcerpt = false,
+) {
   resultsList.replaceChildren()
   listTitle.textContent = hits.length > 0 ? title : ''
   emptyBox.hidden = hits.length > 0
@@ -541,6 +551,7 @@ function renderHits(hits: SearchHit[], title: string, emptyText: string) {
     li.className = 'hit'
     li.tabIndex = 0
     li.title = page.url
+    const target = urlAtPassage(page.url, snippet, query, isExcerpt)
 
     const badge = document.createElement('div')
     badge.className = 'badge'
@@ -605,11 +616,11 @@ function renderHits(hits: SearchHit[], title: string, emptyText: string) {
     actions.append(delBtn, banBtn)
     li.append(badge, body, actions)
     li.onclick = () => {
-      void callNative('brave_recall.openUrl', { url: page.url })
+      void callNative('brave_recall.openUrl', { url: target })
     }
     li.onkeydown = (e) => {
       if (e.key === 'Enter') {
-        void callNative('brave_recall.openUrl', { url: page.url })
+        void callNative('brave_recall.openUrl', { url: target })
       }
     }
     resultsList.append(li)
@@ -639,18 +650,15 @@ async function runSearch() {
   const fromMs = sinceMs(currentPeriod)
   try {
     if (!currentState?.settings.modelReady) {
-      const hits = await callNative<SearchHit[]>(
-        'brave_recall.searchKeyword',
-        {
-          query,
-          fromMs,
-          limit: RESULT_LIMIT,
-        },
-      )
+      const hits = await callNative<SearchHit[]>('brave_recall.searchKeyword', {
+        query,
+        fromMs,
+        limit: RESULT_LIMIT,
+      })
       if (gen !== searchGeneration) {
         return
       }
-      renderHits(hits, t('resultsTitle'), t('noResults'))
+      renderHits(hits, t('resultsTitle'), t('noResults'), query, true)
       return
     }
 
@@ -717,13 +725,18 @@ async function runSearch() {
     const semanticToFetch = ranked
       .filter((r) => !seen.has(r.pageId))
       .slice(0, RESULT_LIMIT)
+    // Pages found by name also open at their best passage, if they have one.
+    const toResolve = [
+      ...ranked.filter((r) => seen.has(r.pageId)),
+      ...semanticToFetch,
+    ]
 
     const resolved =
-      semanticToFetch.length > 0
+      toResolve.length > 0
         ? await callNative<Array<{ page: PageRecord; snippet: string }>>(
             'brave_recall.resolveChunks',
             {
-              items: semanticToFetch.map((r) => ({
+              items: toResolve.map((r) => ({
                 pageId: r.pageId,
                 chunkId: r.chunkId,
               })),
@@ -741,7 +754,8 @@ async function runSearch() {
 
     const hits: SearchHit[] = []
     for (const page of data.named) {
-      hits.push({ page, snippet: null, score: 1 })
+      const snippet = resolvedMap.get(page.id)?.snippet ?? null
+      hits.push({ page, snippet, score: 1 })
     }
     for (const r of semanticToFetch) {
       const hit = resolvedMap.get(r.pageId)
@@ -753,7 +767,12 @@ async function runSearch() {
         })
       }
     }
-    renderHits(hits.slice(0, RESULT_LIMIT), t('resultsTitle'), t('noResults'))
+    renderHits(
+      hits.slice(0, RESULT_LIMIT),
+      t('resultsTitle'),
+      t('noResults'),
+      query,
+    )
   } catch (error) {
     if (gen !== searchGeneration) {
       return
@@ -846,17 +865,17 @@ async function refreshState(triggerIndex = true) {
   const state = await callNative<FullState>('brave_recall.getState')
   renderState(state)
   if (
-    state.modelFilesPresent &&
-    !state.settings.modelReady &&
-    state.download.state !== 'downloading' &&
-    !verifyingModel
+    state.modelFilesPresent
+    && !state.settings.modelReady
+    && state.download.state !== 'downloading'
+    && !verifyingModel
   ) {
     void verifyAndEnableModel()
   } else if (
-    triggerIndex &&
-    state.settings.modelReady &&
-    state.stats.pending > 0 &&
-    !indexingActive
+    triggerIndex
+    && state.settings.modelReady
+    && state.stats.pending > 0
+    && !indexingActive
   ) {
     void indexPendingPages()
   }
@@ -915,7 +934,8 @@ function setSettingsOpen(open: boolean) {
 
 settingsToggle.onclick = () => setSettingsOpen(settingsPanel.hidden)
 $<HTMLButtonElement>('settings-close').onclick = () => setSettingsOpen(false)
-$<HTMLButtonElement>('open-model-settings').onclick = () => setSettingsOpen(true)
+$<HTMLButtonElement>('open-model-settings').onclick = () =>
+  setSettingsOpen(true)
 
 downloadBtn.onclick = () => {
   void callNative('brave_recall.downloadModel')
