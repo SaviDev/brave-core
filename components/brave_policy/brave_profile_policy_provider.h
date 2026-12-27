@@ -54,6 +54,9 @@ class BraveProfilePolicyProvider : public policy::ConfigurationPolicyProvider,
 
   void MaybeLoadAdBlockOnlyModePolicies(policy::PolicyBundle& bundle);
 
+  // Features this fork permanently turns off on Android.
+  void LoadRemovedFeaturePolicies(policy::PolicyBundle& bundle);
+
   bool first_policies_loaded_ = false;
   bool policies_ready_ = false;
   std::string profile_id_;

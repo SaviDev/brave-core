@@ -5,8 +5,18 @@
 
 #include "brave/components/brave_origin/features.h"
 
+#include "build/build_config.h"
+
 namespace brave_origin::features {
 
-BASE_FEATURE(kBraveOrigin, base::FEATURE_ENABLED_BY_DEFAULT);
+// This fork removes the same features on Android for everyone, so the Origin
+// subscription is not offered there.
+BASE_FEATURE(kBraveOrigin,
+#if BUILDFLAG(IS_ANDROID)
+             base::FEATURE_DISABLED_BY_DEFAULT
+#else
+             base::FEATURE_ENABLED_BY_DEFAULT
+#endif
+);
 
 }  // namespace brave_origin::features

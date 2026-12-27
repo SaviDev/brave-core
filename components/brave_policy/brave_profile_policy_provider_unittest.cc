@@ -8,10 +8,12 @@
 #include "base/test/task_environment.h"
 #include "brave/components/brave_origin/brave_origin_policy_manager.h"
 #include "brave/components/brave_origin/brave_origin_prefs.h"
+#include "build/build_config.h"
 #include "components/policy/core/common/policy_bundle.h"
 #include "components/policy/core/common/policy_namespace.h"
 #include "components/policy/core/common/policy_types.h"
 #include "components/policy/core/common/schema_registry.h"
+#include "components/policy/policy_constants.h"
 #include "components/prefs/testing_pref_service.h"
 #include "testing/gtest/include/gtest/gtest.h"
 
@@ -93,6 +95,7 @@ TEST_F(BraveProfilePolicyProviderTest, IsInitializationCompleteGated) {
          "initialised";
 }
 
+#if !BUILDFLAG(IS_ANDROID)
 TEST_F(BraveProfilePolicyProviderTest, EmptyPolicyBundle) {
   // Initialize the provider
   provider_.Init(&schema_registry_);
@@ -112,6 +115,34 @@ TEST_F(BraveProfilePolicyProviderTest, EmptyPolicyBundle) {
   EXPECT_TRUE(chrome_policies.empty())
       << "Policy bundle should be empty as no policies are implemented yet";
 }
+#else
+TEST_F(BraveProfilePolicyProviderTest, RemovedFeaturesAreAlwaysDisabled) {
+  auto expect_policy = [&](const char* key, bool expected) {
+    const base::Value* value =
+        provider_.policies()
+            .Get(policy::PolicyNamespace(policy::POLICY_DOMAIN_CHROME,
+                                         std::string()))
+            .GetValue(key, base::Value::Type::BOOLEAN);
+    ASSERT_TRUE(value) << key;
+    EXPECT_EQ(value->GetBool(), expected) << key;
+  };
+  auto expect_removed = [&] {
+    expect_policy(policy::key::kBraveAIChatEnabled, false);
+    expect_policy(policy::key::kBraveNewsDisabled, true);
+    expect_policy(policy::key::kBraveRewardsDisabled, true);
+    expect_policy(policy::key::kBraveTalkDisabled, true);
+    expect_policy(policy::key::kBraveVPNDisabled, true);
+    expect_policy(policy::key::kBraveWalletDisabled, true);
+  };
+
+  // Available before the first refresh, and kept by later ones.
+  provider_.Init(&schema_registry_);
+  expect_removed();
+  provider_.OnBravePoliciesReady();
+  provider_.SetProfileID("test-profile-id");
+  expect_removed();
+}
+#endif  // !BUILDFLAG(IS_ANDROID)
 
 TEST_F(BraveProfilePolicyProviderTest, RefreshPolicies) {
   // Initialize the provider

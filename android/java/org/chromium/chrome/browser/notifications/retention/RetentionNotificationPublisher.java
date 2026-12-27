@@ -15,6 +15,7 @@ import android.content.Intent;
 import org.chromium.base.ApplicationStatus;
 import org.chromium.base.ThreadUtils;
 import org.chromium.base.task.AsyncTask;
+import org.chromium.chrome.browser.BravePromos;
 import org.chromium.chrome.browser.BraveRewardsNativeWorker;
 import org.chromium.chrome.browser.app.BraveActivity;
 import org.chromium.chrome.browser.brave_origin.BraveOriginSubscriptionPrefs;
@@ -34,6 +35,12 @@ public class RetentionNotificationPublisher extends BroadcastReceiver {
             String action = intent.getAction();
             String notificationType =
                     intent.getStringExtra(RetentionNotificationUtil.NOTIFICATION_TYPE);
+            // Alarms scheduled by an earlier version can still fire. The weekly privacy report is
+            // not a promotion and has its own setting.
+            if (!BravePromos.areEnabled()
+                    && !RetentionNotificationUtil.EVERY_SUNDAY.equals(notificationType)) {
+                return;
+            }
             BraveActivity braveActivity = BraveActivity.getBraveActivity();
             if (action != null && action.equals(RETENTION_NOTIFICATION_ACTION)) {
                 if (braveActivity != null) {

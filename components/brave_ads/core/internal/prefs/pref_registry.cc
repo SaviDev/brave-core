@@ -6,6 +6,7 @@
 #include "brave/components/brave_ads/core/public/prefs/pref_registry.h"
 
 #include "brave/components/brave_ads/core/public/prefs/pref_names.h"
+#include "build/build_config.h"
 #include "components/prefs/pref_registry_simple.h"
 
 namespace brave_ads {
@@ -33,7 +34,10 @@ void RegisterProfilePrefs(PrefRegistrySimple* const registry) {
   registry->RegisterBooleanPref(prefs::kNotificationsEnabled, false);
   registry->RegisterInt64Pref(prefs::kMaximumNotificationAdsPerHour, -1);
 
-  registry->RegisterBooleanPref(prefs::kSponsoredEnabled, true);
+  // Sponsored content is removed from this fork on Android, together with the
+  // settings that control it.
+  registry->RegisterBooleanPref(prefs::kSponsoredEnabled,
+                                !BUILDFLAG(IS_ANDROID));
 
   registry->RegisterBooleanPref(prefs::kShouldAllowSubdivisionTargeting, false);
   registry->RegisterStringPref(

@@ -16,6 +16,7 @@
 #include "components/policy/core/common/policy_namespace.h"
 #include "components/policy/core/common/policy_service.h"
 #include "components/policy/core/common/policy_types.h"
+#include "components/policy/policy_constants.h"
 
 namespace brave_policy {
 
@@ -35,6 +36,12 @@ void BraveProfilePolicyProvider::Init(policy::SchemaRegistry* registry) {
   // Register as AdBlockOnlyModePolicyManager observer.
   ad_block_only_mode_policy_observation_.Observe(
       AdBlockOnlyModePolicyManager::GetInstance());
+
+  // These do not depend on the profile, so publish them right away: the UI can
+  // read managed prefs before the first `RefreshPolicies()`.
+  policy::PolicyBundle bundle;
+  LoadRemovedFeaturePolicies(bundle);
+  UpdatePolicy(std::move(bundle));
 }
 
 void BraveProfilePolicyProvider::RefreshPolicies(
@@ -99,6 +106,7 @@ policy::PolicyBundle BraveProfilePolicyProvider::LoadPolicies() {
   }
 
   MaybeLoadAdBlockOnlyModePolicies(bundle);
+  LoadRemovedFeaturePolicies(bundle);
 
   return bundle;
 }
@@ -163,6 +171,25 @@ void BraveProfilePolicyProvider::MaybeLoadAdBlockOnlyModePolicies(
         policy::POLICY_SCOPE_USER, policy::POLICY_SOURCE_BRAVE,
         std::move(value), nullptr);
   }
+}
+
+void BraveProfilePolicyProvider::LoadRemovedFeaturePolicies(
+    policy::PolicyBundle& bundle) {
+#if BUILDFLAG(IS_ANDROID)
+  policy::PolicyMap& bundle_policy_map = bundle.Get(
+      policy::PolicyNamespace(policy::POLICY_DOMAIN_CHROME, std::string()));
+  auto set_policy = [&](const char* policy_key, bool value) {
+    bundle_policy_map.Set(
+        policy_key, policy::POLICY_LEVEL_MANDATORY, policy::POLICY_SCOPE_USER,
+        policy::POLICY_SOURCE_BRAVE, base::Value(value), nullptr);
+  };
+  set_policy(policy::key::kBraveAIChatEnabled, false);
+  set_policy(policy::key::kBraveNewsDisabled, true);
+  set_policy(policy::key::kBraveRewardsDisabled, true);
+  set_policy(policy::key::kBraveTalkDisabled, true);
+  set_policy(policy::key::kBraveVPNDisabled, true);
+  set_policy(policy::key::kBraveWalletDisabled, true);
+#endif  // BUILDFLAG(IS_ANDROID)
 }
 
 void BraveProfilePolicyProvider::OnProfilePolicyChanged(

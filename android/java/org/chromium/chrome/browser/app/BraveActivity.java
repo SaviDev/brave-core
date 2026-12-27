@@ -103,6 +103,7 @@ import org.chromium.chrome.browser.BraveAdFreeCalloutDialogFragment;
 import org.chromium.chrome.browser.BraveConstants;
 import org.chromium.chrome.browser.BraveHelper;
 import org.chromium.chrome.browser.BraveIntentHandler;
+import org.chromium.chrome.browser.BravePromos;
 import org.chromium.chrome.browser.BraveRelaunchUtils;
 import org.chromium.chrome.browser.BraveRewardsHelper;
 import org.chromium.chrome.browser.BraveSyncWorker;
@@ -1369,8 +1370,10 @@ public abstract class BraveActivity extends ChromeActivity
             applyChangesForYahooJp();
         }
 
-        BraveSetDefaultBrowserUtils.checkForBraveSetDefaultBrowser(
-                appOpenCount, BraveActivity.this);
+        if (BravePromos.areEnabled()) {
+            BraveSetDefaultBrowserUtils.checkForBraveSetDefaultBrowser(
+                    appOpenCount, BraveActivity.this);
+        }
 
         Context app = ContextUtils.getApplicationContext();
         if (null != app
@@ -1394,7 +1397,7 @@ public abstract class BraveActivity extends ChromeActivity
         }
         RateUtils.getInstance().setTodayDate();
 
-        if (RateUtils.getInstance().shouldShowRateDialog(this)) {
+        if (BravePromos.areEnabled() && RateUtils.getInstance().shouldShowRateDialog(this)) {
             showBraveRateDialog();
             RateUtils.getInstance().setLastSessionShown(true);
         }
@@ -1428,7 +1431,9 @@ public abstract class BraveActivity extends ChromeActivity
 
         BraveSyncAccountDeletedInformer.show();
 
-        if (!OnboardingPrefManager.getInstance().isOneTimeNotificationStarted() && isFirstInstall) {
+        if (BravePromos.areEnabled()
+                && !OnboardingPrefManager.getInstance().isOneTimeNotificationStarted()
+                && isFirstInstall) {
             RetentionNotificationUtil.scheduleNotification(this, RetentionNotificationUtil.HOUR_3);
             RetentionNotificationUtil.scheduleNotification(this, RetentionNotificationUtil.HOUR_24);
             RetentionNotificationUtil.scheduleNotification(this, RetentionNotificationUtil.DAY_6);
@@ -1485,7 +1490,8 @@ public abstract class BraveActivity extends ChromeActivity
                         }
                     });
         }
-        if (isFirstInstall
+        if (BravePromos.areEnabled()
+                && isFirstInstall
                 && (OnboardingPrefManager.getInstance().isDormantUsersEngagementEnabled()
                         || getPackageName().equals(BraveConstants.BRAVE_PRODUCTION_PACKAGE_NAME))) {
             OnboardingPrefManager.getInstance().setDormantUsersPrefs();
@@ -1498,7 +1504,8 @@ public abstract class BraveActivity extends ChromeActivity
 
         mNativeInitialized = true;
 
-        if (countryCode.equals(BraveConstants.INDIA_COUNTRY_CODE)
+        if (BravePromos.areEnabled()
+                && countryCode.equals(BraveConstants.INDIA_COUNTRY_CODE)
                 && ChromeSharedPreferences.getInstance()
                         .readBoolean(BravePreferenceKeys.BRAVE_AD_FREE_CALLOUT_DIALOG, true)
                 && getActivityTab() != null
@@ -1572,7 +1579,8 @@ public abstract class BraveActivity extends ChromeActivity
             checkAppUpdate();
         }
 
-        if (!isFirstInstall
+        if (BravePromos.areEnabled()
+                && !isFirstInstall
                 && !BravePrefServiceBridge.getInstance().getPlayYTVideoInBrowserEnabled()
                 && ChromeSharedPreferences.getInstance()
                         .readBoolean(BravePreferenceKeys.OPEN_YT_IN_BRAVE_DIALOG, true)
@@ -1616,8 +1624,10 @@ public abstract class BraveActivity extends ChromeActivity
                         @Override
                         public void afterTextChanged(Editable s) {}
                     });
-            if (ChromeSharedPreferences.getInstance()
-                    .readBoolean(OnboardingPrefManager.SHOULD_SHOW_SEARCH_WIDGET_PROMO, false)) {
+            if (BravePromos.areEnabled()
+                    && ChromeSharedPreferences.getInstance()
+                            .readBoolean(
+                                    OnboardingPrefManager.SHOULD_SHOW_SEARCH_WIDGET_PROMO, false)) {
                 mSearchWidgetPromoPanel = new SearchWidgetPromoPanel();
                 showWidgetPromoPanel();
                 ChromeSharedPreferences.getInstance()
@@ -1864,6 +1874,7 @@ public abstract class BraveActivity extends ChromeActivity
     }
 
     public void setDormantUsersPrefs() {
+        if (!BravePromos.areEnabled()) return;
         OnboardingPrefManager.getInstance().setDormantUsersPrefs();
         RetentionNotificationUtil.scheduleDormantUsersNotifications(this);
     }
