@@ -10,6 +10,9 @@
 #include <string>
 #include <vector>
 
+#include "base/files/file_path.h"
+#include "base/functional/callback.h"
+
 namespace brave_recall {
 
 inline constexpr size_t kVectorBytes = 260;
@@ -70,6 +73,93 @@ struct ChunkInput {
   ChunkInput& operator=(const ChunkInput&);
   ChunkInput& operator=(ChunkInput&&);
   ~ChunkInput();
+};
+
+// A page as exchanged with the standalone Recall app.
+struct SyncPage {
+  std::string url;
+  std::string title;
+  int64_t first_visited_at = 0;
+  int64_t last_visited_at = 0;
+  int64_t visit_count = 1;
+  std::string text;
+  int64_t text_updated_at = 0;
+  // False while `chunks` do not match `text` yet.
+  bool indexed = false;
+  std::vector<ChunkInput> chunks;
+
+  // Not exchanged: each side derives them from `url`.
+  std::string host;
+  std::string site;
+
+  SyncPage();
+  SyncPage(const SyncPage&);
+  SyncPage(SyncPage&&);
+  SyncPage& operator=(const SyncPage&);
+  SyncPage& operator=(SyncPage&&);
+  ~SyncPage();
+};
+
+struct SyncDeletion {
+  std::string url;
+  int64_t deleted_at = 0;
+};
+
+struct SyncBatch {
+  std::vector<SyncPage> pages;
+  std::vector<SyncDeletion> deletions;
+
+  SyncBatch();
+  SyncBatch(const SyncBatch&);
+  SyncBatch(SyncBatch&&);
+  SyncBatch& operator=(const SyncBatch&);
+  SyncBatch& operator=(SyncBatch&&);
+  ~SyncBatch();
+};
+
+enum class SyncStatus {
+  kUnknown,
+  kUnavailable,  // The app is not installed, or is too old.
+  kDisabled,     // The user did not turn sharing on in the app.
+  kError,
+  kOk,
+};
+
+struct SyncRequest {
+  // Sends the pages in `file` if true, otherwise asks for pages in `file`.
+  bool push = false;
+  std::string epoch;
+  int64_t after = 0;
+  base::FilePath file;
+};
+
+struct SyncReply {
+  SyncStatus status = SyncStatus::kError;
+  std::string epoch;
+  int64_t next = 0;
+  bool more = false;
+};
+
+// Reaches the app. Blocks until it answers.
+using SyncPeer = base::RepeatingCallback<SyncReply(const SyncRequest&)>;
+
+struct SyncStep {
+  SyncStatus status = SyncStatus::kError;
+  bool changed = false;
+  bool more = false;
+};
+
+// How far each side has read the other's list of changes. `epoch` names the
+// app's list: a different one means starting over.
+struct SyncCursors {
+  std::string epoch;
+  int64_t pulled = 0;
+  int64_t pushed = 0;
+};
+
+struct SyncChanges {
+  SyncBatch batch;
+  int64_t last = 0;
 };
 
 struct VectorEntry {

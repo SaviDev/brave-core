@@ -30,6 +30,8 @@ source_set("browser") {
     "recall_model_manager.h",
     "recall_service.cc",
     "recall_service.h",
+    "recall_sync.cc",
+    "recall_sync.h",
   ]
 
   public_deps = [
@@ -53,10 +55,15 @@ source_set("browser") {
 source_set("unit_tests") {
   testonly = true
 
-  sources = [ "recall_text_utils_unittest.cc" ]
+  sources = [
+    "recall_sync_unittest.cc",
+    "recall_text_utils_unittest.cc",
+  ]
 
   deps = [
+    ":browser",
     ":common",
+    "//base",
     "//base/test:test_support",
     "//testing/gtest",
     "//url",

@@ -7,6 +7,7 @@
 #define BRAVE_COMPONENTS_BRAVE_RECALL_RECALL_DATABASE_H_
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -50,6 +51,21 @@ class RecallDatabase {
                      int64_t text_updated_at,
                      const std::vector<ChunkInput>& chunks);
 
+  // Exchange with the Recall app, see recall_sync.h. While it is on, triggers
+  // list every changed or deleted page. Deleted addresses stay listed only until
+  // the app has been told.
+  SyncStep SyncWithPeer(SyncPeer peer,
+                        const std::vector<std::string>& excluded_sites);
+  std::optional<SyncCursors> GetSyncCursors();
+  bool StartSync(const std::string& epoch);
+  bool StopSync();
+  bool ApplySyncBatch(const SyncBatch& batch,
+                      int64_t now_ms,
+                      int64_t pulled,
+                      bool* changed);
+  std::optional<SyncChanges> GetSyncChanges();
+  bool MarkSyncChangesSent(int64_t last);
+
   bool DeletePage(int64_t page_id);
   bool DeleteSite(const std::string& site);
   bool DeleteOlderThan(int64_t cutoff_ms);
@@ -59,6 +75,12 @@ class RecallDatabase {
  private:
   bool EnsureInit();
   bool CreateSchema();
+  std::optional<SyncPage> FindSyncPage(const std::string& url,
+                                       int64_t* page_id);
+  bool WriteSyncPage(const SyncPage& page,
+                     const SyncPage* existing,
+                     int64_t page_id);
+  bool ForgetSyncChange(const std::string& url);
 
   base::FilePath db_path_;
   sql::Database db_;

@@ -29,4 +29,12 @@ source_set("brave_recall") {
     "//services/network/public/cpp",
     "//url",
   ]
+
+  if (is_android) {
+    sources += [
+      "recall_sync_peer_android.cc",
+      "recall_sync_peer_android.h",
+    ]
+    deps += [ "//brave/browser/brave_recall/android:jni_headers" ]
+  }
 }

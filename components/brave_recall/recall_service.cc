@@ -25,6 +25,7 @@ namespace {
 
 constexpr int64_t kVisitGapMs = 30LL * 60LL * 1000LL;
 constexpr int64_t kDayMs = 86400000LL;
+constexpr base::TimeDelta kSyncDelay = base::Seconds(10);
 
 }  // namespace
 
@@ -122,6 +123,7 @@ bool RecallService::SetSiteExcluded(const std::string& raw_site,
   prefs_->SetList(prefs::kExcludedSites, std::move(updated));
 
   if (excluded) {
+    SyncSoon();
     database_.AsyncCall(&RecallDatabase::DeleteSite)
         .WithArgs(site)
         .Then(base::BindOnce([](bool) {}));
@@ -292,12 +294,67 @@ void RecallService::ReplaceChunks(int64_t page_id,
                                   int64_t text_updated_at,
                                   std::vector<ChunkInput> chunks,
                                   base::OnceCallback<void(bool)> callback) {
+  SyncSoon();
   database_.AsyncCall(&RecallDatabase::ReplaceChunks)
       .WithArgs(page_id, text_updated_at, std::move(chunks))
       .Then(std::move(callback));
 }
 
+void RecallService::SetSyncPeer(SyncPeer peer) {
+  sync_peer_ = std::move(peer);
+  SyncSoon();
+}
+
+void RecallService::SyncSoon() {
+  if (has_sync_peer()) {
+    sync_timer_.Start(FROM_HERE, kSyncDelay, this, &RecallService::SyncNow);
+  }
+}
+
+void RecallService::SyncNow() {
+  if (!has_sync_peer()) {
+    return;
+  }
+  sync_timer_.Stop();
+  if (syncing_) {
+    sync_again_ = true;
+    return;
+  }
+  syncing_ = true;
+  sync_changed_pages_ = false;
+  database_.AsyncCall(&RecallDatabase::SyncWithPeer)
+      .WithArgs(sync_peer_, GetSettings().excluded_sites)
+      .Then(base::BindOnce(&RecallService::OnSyncStep,
+                           weak_factory_.GetWeakPtr()));
+}
+
+void RecallService::OnSyncStep(SyncStep step) {
+  sync_changed_pages_ |= step.changed;
+  if (step.more) {
+    database_.AsyncCall(&RecallDatabase::SyncWithPeer)
+        .WithArgs(sync_peer_, GetSettings().excluded_sites)
+        .Then(base::BindOnce(&RecallService::OnSyncStep,
+                             weak_factory_.GetWeakPtr()));
+    return;
+  }
+  syncing_ = false;
+  if (step.status == SyncStatus::kOk) {
+    last_synced_ = base::Time::Now();
+  }
+  const bool status_changed = std::exchange(sync_status_, step.status) !=
+                              step.status;
+  if (sync_changed_pages_) {
+    NotifyPagesChanged();
+  } else if (status_changed) {
+    NotifyStateChanged();
+  }
+  if (std::exchange(sync_again_, false)) {
+    SyncNow();
+  }
+}
+
 void RecallService::DeletePage(int64_t page_id, base::OnceClosure callback) {
+  SyncSoon();
   database_.AsyncCall(&RecallDatabase::DeletePage)
       .WithArgs(page_id)
       .Then(base::BindOnce([](base::OnceClosure cb, bool) { std::move(cb).Run(); },
@@ -305,6 +362,7 @@ void RecallService::DeletePage(int64_t page_id, base::OnceClosure callback) {
 }
 
 void RecallService::ClearAll(base::OnceClosure callback) {
+  SyncSoon();
   last_visit_by_url_.clear();
   database_.AsyncCall(&RecallDatabase::ClearAll)
       .Then(base::BindOnce(
@@ -362,6 +420,7 @@ void RecallService::RunRetentionCleanup() {
 void RecallService::OnSavedVisit(bool changed) {
   if (changed) {
     NotifyPagesChanged();
+    SyncSoon();
   }
 }
 

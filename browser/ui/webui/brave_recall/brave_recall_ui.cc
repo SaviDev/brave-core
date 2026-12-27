@@ -9,6 +9,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -128,6 +129,21 @@ base::DictValue SettingsToDict(const brave_recall::RecallSettings& s) {
   return d;
 }
 
+std::string_view SyncStatusToString(brave_recall::SyncStatus status) {
+  switch (status) {
+    case brave_recall::SyncStatus::kUnknown:
+      return "unknown";
+    case brave_recall::SyncStatus::kUnavailable:
+      return "unavailable";
+    case brave_recall::SyncStatus::kDisabled:
+      return "disabled";
+    case brave_recall::SyncStatus::kError:
+      return "error";
+    case brave_recall::SyncStatus::kOk:
+      return "ok";
+  }
+}
+
 class BraveRecallDOMHandler : public content::WebUIMessageHandler,
                               public brave_recall::RecallService::Observer {
  public:
@@ -177,6 +193,10 @@ class BraveRecallDOMHandler : public content::WebUIMessageHandler,
     web_ui()->RegisterMessageCallback(
         "brave_recall.replaceChunks",
         base::BindRepeating(&BraveRecallDOMHandler::HandleReplaceChunks,
+                            base::Unretained(this)));
+    web_ui()->RegisterMessageCallback(
+        "brave_recall.syncNow",
+        base::BindRepeating(&BraveRecallDOMHandler::HandleSyncNow,
                             base::Unretained(this)));
     web_ui()->RegisterMessageCallback(
         "brave_recall.deletePage",
@@ -294,6 +314,14 @@ class BraveRecallDOMHandler : public content::WebUIMessageHandler,
     out.Set("stats", std::move(stats_dict));
     out.Set("modelFilesPresent", model_files_ready);
     out.Set("download", DownloadToDict(service_->download_progress()));
+    if (service_->has_sync_peer()) {
+      out.Set("sync",
+              base::DictValue()
+                  .Set("status", SyncStatusToString(service_->sync_status()))
+                  .Set("lastSyncedAt",
+                       service_->last_synced()
+                           .InMillisecondsFSinceUnixEpochIgnoringNull()));
+    }
     RespondOk(req_id, base::Value(std::move(out)));
   }
 
@@ -588,6 +616,14 @@ class BraveRecallDOMHandler : public content::WebUIMessageHandler,
               self->RespondOk(id, base::Value(ok));
             },
             weak_factory_.GetWeakPtr(), req_id));
+  }
+
+  void HandleSyncNow(const base::ListValue& args) {
+    AllowJavascript();
+    if (service_) {
+      service_->SyncNow();
+    }
+    RespondOk(ExtractReqId(args), base::Value(true));
   }
 
   void HandleDeletePage(const base::ListValue& args) {

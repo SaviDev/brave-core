@@ -44,6 +44,20 @@ PendingPage& PendingPage::operator=(const PendingPage&) = default;
 PendingPage& PendingPage::operator=(PendingPage&&) = default;
 PendingPage::~PendingPage() = default;
 
+SyncPage::SyncPage() = default;
+SyncPage::SyncPage(const SyncPage&) = default;
+SyncPage::SyncPage(SyncPage&&) = default;
+SyncPage& SyncPage::operator=(const SyncPage&) = default;
+SyncPage& SyncPage::operator=(SyncPage&&) = default;
+SyncPage::~SyncPage() = default;
+
+SyncBatch::SyncBatch() = default;
+SyncBatch::SyncBatch(const SyncBatch&) = default;
+SyncBatch::SyncBatch(SyncBatch&&) = default;
+SyncBatch& SyncBatch::operator=(const SyncBatch&) = default;
+SyncBatch& SyncBatch::operator=(SyncBatch&&) = default;
+SyncBatch::~SyncBatch() = default;
+
 ChunkInput::ChunkInput() = default;
 ChunkInput::ChunkInput(const ChunkInput&) = default;
 ChunkInput::ChunkInput(ChunkInput&&) = default;

@@ -20,6 +20,7 @@
 #include "base/observer_list.h"
 #include "base/observer_list_types.h"
 #include "base/threading/sequence_bound.h"
+#include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "brave/components/brave_recall/recall_database.h"
 #include "brave/components/brave_recall/recall_model_manager.h"
@@ -107,6 +108,13 @@ class RecallService : public KeyedService {
                      std::vector<ChunkInput> chunks,
                      base::OnceCallback<void(bool)> callback);
   void DeletePage(int64_t page_id, base::OnceClosure callback);
+
+  // Exchange with the standalone Recall app, where there is one.
+  void SetSyncPeer(SyncPeer peer);
+  bool has_sync_peer() const { return !sync_peer_.is_null(); }
+  SyncStatus sync_status() const { return sync_status_; }
+  base::Time last_synced() const { return last_synced_; }
+  void SyncNow();
   void ClearAll(base::OnceClosure callback);
 
   // Optional AI model lifecycle (~329 MB).
@@ -122,6 +130,9 @@ class RecallService : public KeyedService {
  private:
   void RunRetentionCleanup();
   void OnSavedVisit(bool changed);
+  // Waits for a pause, so that a burst of changes travels together.
+  void SyncSoon();
+  void OnSyncStep(SyncStep step);
   void NotifyStateChanged();
   void NotifyPagesChanged();
   void OnDownloadProgress(const DownloadProgress& progress);
@@ -132,6 +143,13 @@ class RecallService : public KeyedService {
   RecallModelManager model_manager_;
   base::flat_map<std::string, int64_t> last_visit_by_url_;
   base::RepeatingTimer retention_timer_;
+  SyncPeer sync_peer_;
+  SyncStatus sync_status_ = SyncStatus::kUnknown;
+  base::Time last_synced_;
+  bool syncing_ = false;
+  bool sync_again_ = false;
+  bool sync_changed_pages_ = false;
+  base::OneShotTimer sync_timer_;
   base::ObserverList<Observer> observers_;
   base::WeakPtrFactory<RecallService> weak_factory_{this};
 };

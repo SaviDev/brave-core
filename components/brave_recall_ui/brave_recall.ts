@@ -64,7 +64,14 @@ interface DownloadStatus {
   error?: string
 }
 
+interface SyncState {
+  status: 'unknown' | 'unavailable' | 'disabled' | 'error' | 'ok'
+  lastSyncedAt: number
+}
+
 interface FullState {
+  // Absent where there is no Recall app.
+  sync?: SyncState
   settings: RecallSettings
   stats: RecallStats
   modelFilesPresent: boolean
@@ -158,6 +165,28 @@ const STRINGS: Record<string, { it: string; en: string }> = {
   excludedEmpty: {
     it: 'Nessun sito escluso manualmente.',
     en: 'No manually excluded sites.',
+  },
+  syncTitle: { it: 'App Recall', en: 'Recall app' },
+  syncNow: { it: 'Sincronizza ora', en: 'Sync now' },
+  syncUnknown: {
+    it: "Collegamento con l'app Recall...",
+    en: 'Connecting to the Recall app...',
+  },
+  syncUnavailable: {
+    it: "L'app Recall non è installata o va aggiornata.",
+    en: 'The Recall app is not installed or needs an update.',
+  },
+  syncDisabled: {
+    it: "Per avere le stesse pagine qui e nell'app, attiva «Condividi le pagine con Brave» nelle impostazioni di Recall.",
+    en: 'To have the same pages here and in the app, turn on “Share pages with Brave” in Recall settings.',
+  },
+  syncError: {
+    it: "L'app Recall non ha risposto. Verrà riprovato più tardi.",
+    en: 'The Recall app did not answer. It will be tried again later.',
+  },
+  syncOk: {
+    it: "Le pagine sono le stesse qui e nell'app. Ultima sincronizzazione:",
+    en: 'Pages are the same here and in the app. Last synced:',
   },
   maintenanceTitle: { it: 'Indice e dati', en: 'Index & data' },
   indexNow: { it: 'Indicizza ora', en: 'Index now' },
@@ -322,6 +351,8 @@ const indexingProgress = $<HTMLProgressElement>('indexing-progress')
 const optSaving = $<HTMLInputElement>('opt-saving')
 const optAiOverview = $<HTMLInputElement>('opt-ai-overview')
 const optRetention = $<HTMLSelectElement>('opt-retention')
+const syncCard = $<HTMLDivElement>('sync-card')
+const syncStatus = $<HTMLDivElement>('sync-status')
 const excludedForm = $<HTMLFormElement>('excluded-form')
 const excludedInput = $<HTMLInputElement>('excluded-input')
 const excludedError = $<HTMLDivElement>('excluded-error')
@@ -396,6 +427,7 @@ function renderState(state: FullState) {
   optAiOverview.checked = settings.saveAiOverview
   optRetention.value = String(settings.retentionMonths)
 
+  renderSync(state.sync)
   renderExcluded(settings.excludedSites)
   renderModelStatus(settings.modelReady, modelFilesPresent, download)
 }
@@ -457,6 +489,25 @@ function renderModelStatus(
     downloadBtn.hidden = false
     deleteBtn.hidden = !filesPresent
   }
+}
+
+function renderSync(sync?: SyncState) {
+  syncCard.hidden = !sync
+  if (!sync) {
+    return
+  }
+  const messages = {
+    unknown: 'syncUnknown',
+    unavailable: 'syncUnavailable',
+    disabled: 'syncDisabled',
+    error: 'syncError',
+    ok: 'syncOk',
+  } as const
+  const message = t(messages[sync.status])
+  syncStatus.textContent =
+    sync.status === 'ok'
+      ? `${message} ${formatDate(sync.lastSyncedAt)}`
+      : message
 }
 
 function renderExcluded(sites: string[]) {
@@ -928,11 +979,26 @@ $<HTMLButtonElement>('index-now-btn').onclick = () => {
   void indexPendingPages()
 }
 
+$<HTMLButtonElement>('sync-btn').onclick = () => {
+  void callNative('brave_recall.syncNow')
+}
+
+// Picks up what the Recall app saved from other browsers in the meantime.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    void callNative('brave_recall.syncNow')
+  }
+})
+
 $<HTMLButtonElement>('clear-all-btn').onclick = async () => {
   const ok = confirm(
     isItalian
-      ? 'Cancellare tutta la cronologia e gli indici salvati in Recall?'
-      : 'Delete all pages and embeddings stored in Recall?',
+      ? currentState?.sync?.status === 'ok'
+        ? "Cancellare tutta la cronologia e gli indici salvati in Recall, qui e nell'app Recall?"
+        : 'Cancellare tutta la cronologia e gli indici salvati in Recall?'
+      : currentState?.sync?.status === 'ok'
+        ? 'Delete all pages and embeddings stored in Recall, here and in the Recall app?'
+        : 'Delete all pages and embeddings stored in Recall?',
   )
   if (!ok) {
     return
@@ -968,4 +1034,5 @@ eventListeners.add((event, data) => {
 document.addEventListener('DOMContentLoaded', () => {
   applyTranslations()
   void refreshState(true).then(() => runSearch())
+  void callNative('brave_recall.syncNow')
 })

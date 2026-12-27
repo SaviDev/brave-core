@@ -35,6 +35,7 @@ brave_chrome_java_deps = [
   "//brave/browser/autofill/android:options_java",
   "//brave/browser/brave_account/android:java",
   "//brave/browser/brave_origin/android:java",
+  "//brave/browser/brave_recall/android:java",
   "//brave/browser/brave_shields/android:java",
   "//brave/browser/browser_lock/android:incognito_reauth_overlay_resources",
   "//brave/browser/browser_lock/android:java",
